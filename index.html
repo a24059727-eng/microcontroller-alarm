@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>지옥의 기상 알람시계 - Mission Control</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --card-border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1140px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      padding: 16px 24px;
+      border-radius: 16px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .title-group h1 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-group p {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: #1e293b;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge.connected {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--green);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 15px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    button:active { transform: scale(0.97); }
+
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover { background: #2563eb; }
+
+    .btn-secondary { background: #1e293b; color: var(--text); border: 1px solid #334155; }
+    .btn-secondary:hover { background: #283548; }
+
+    .btn-danger { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.3); }
+
+    .btn-amber { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .btn-amber:hover { background: rgba(245, 158, 11, 0.3); }
+
+    .clock-card {
+      background: linear-gradient(135deg, #131a26 0%, #162033 100%);
+      border: 1px solid #263449;
+      border-radius: 16px;
+      padding: 20px 26px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .clock-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .clock-date {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .clock-time {
+      font-size: 2.6rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      color: #f8fafc;
+      line-height: 1.1;
+    }
+
+    .alarm-scheduler {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    @media (max-width: 760px) {
+      .alarm-scheduler { align-items: flex-start; width: 100%; }
+    }
+
+    .scheduler-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    input[type="time"] {
+      background: #0b0f17;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color-scheme: dark;
+    }
+
+    .quick-pills {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .pill-btn {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+      background: #0f1520;
+      color: #93c5fd;
+      border: 1px solid #1e3a5f;
+    }
+    .pill-btn:hover { background: #1e3a5f; }
+
+    .schedule-status {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .schedule-status.active {
+      color: #fbbf24;
+    }
+
+    .grid-top {
+      display: grid;
+      grid-template-columns: 1.1fr 1.4fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 860px) {
+      .grid-top { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .card-title {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .state-display {
+      text-align: center;
+      padding: 20px 12px;
+      border-radius: 12px;
+      background: #0f1520;
+      border: 1px solid #1e293b;
+      margin-bottom: 16px;
+      transition: all 0.3s ease;
+    }
+
+    .state-display.state-1 {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.08);
+    }
+
+    .state-display.state-2 {
+      border-color: var(--red);
+      background: rgba(239, 68, 68, 0.12);
+      animation: pulseRed 1.2s infinite;
+    }
+
+    @keyframes pulseRed {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35); }
+      50% { box-shadow: 0 0 22px 2px rgba(239, 68, 68, 0.45); }
+    }
+
+    .state-label {
+      font-size: 1.75rem;
+      font-weight: 800;
+    }
+
+    .state-sub {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .control-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .ring-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .neopixel-ring {
+      position: relative;
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      background: #0b0f17;
+      border: 2px solid #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .ring-center-info { text-align: center; }
+    .ring-center-info .step-num { font-size: 1.45rem; font-weight: 800; }
+    .ring-center-info .servo-tag {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 4px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #1e293b;
+      display: inline-block;
+    }
+
+    .led-node {
+      position: absolute;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #1e293b;
+      border: 1px solid #334155;
+      transform: translate(-50%, -50%);
+      transition: all 0.2s ease;
+    }
+
+    .led-red { background: #ef4444; box-shadow: 0 0 10px #ef4444; border-color: #fca5a5; }
+    .led-blue { background: #3b82f6; box-shadow: 0 0 10px #3b82f6; border-color: #93c5fd; }
+    .led-green { background: #10b981; box-shadow: 0 0 10px #10b981; border-color: #6ee7b7; }
+
+    .mission-list {
+      flex: 1;
+      min-width: 240px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .mission-item {
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #0f1520;
+      border: 1px solid #1e293b;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.86rem;
+    }
+
+    .mission-item.active {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.08);
+    }
+
+    .mission-item.done {
+      border-color: rgba(16, 185, 129, 0.4);
+      background: rgba(16, 185, 129, 0.08);
+      color: #a7f3d0;
+    }
+
+    .mission-status {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #1e293b;
+    }
+
+    .sensor-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 860px) {
+      .sensor-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .sensor-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .sensor-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .sensor-value {
+      font-size: 1.7rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .sensor-value span {
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    .bar-bg {
+      width: 100%;
+      height: 8px;
+      background: #0f1520;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .terminal-box {
+      background: #070a10;
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .terminal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    #serialLog {
+      height: 145px;
+      overflow-y: auto;
+      font-family: "SF Mono", Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+    }
+
+    .log-event { color: #38bdf8; font-weight: 600; }
+    .log-clear { color: #34d399; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>⏰ 지옥의 기상 알람시계 <span style="font-size:0.8rem; color:#64748b;">Mission Control</span></h1>
+        <p>Arduino Uno Web Serial 실시간 모니터링 & 원격 알람 스케줄러 (9600 bps)</p>
+      </div>
+      <div class="header-actions">
+        <div id="connBadge" class="badge"><span class="dot"></span><span id="connText">연결 안 됨</span></div>
+        <button id="btnSim" class="btn-secondary" onclick="toggleSimulation()">데모 시뮬레이션</button>
+        <button id="btnConnect" class="btn-primary" onclick="connectSerial()">🔌 아두이노 연결</button>
+      </div>
+    </header>
+
+    <div class="clock-card">
+      <div class="clock-left">
+        <div id="clockDate" class="clock-date">2026년 12월 14일 월요일</div>
+        <div id="clockTime" class="clock-time">00:00:00</div>
+      </div>
+
+      <div class="alarm-scheduler">
+        <div class="scheduler-row">
+          <input type="time" id="alarmTimeInput" step="1" />
+          <button id="btnSetAlarm" class="btn-primary" onclick="setClockAlarm()">⏰ 알람 설정</button>
+          <button id="btnCancelAlarm" class="btn-secondary" onclick="cancelClockAlarm()" style="display:none;">해제</button>
+        </div>
+        <div class="scheduler-row">
+          <div class="quick-pills">
+            <span style="font-size:0.78rem; color:var(--muted);">빠른 시연:</span>
+            <button class="pill-btn" onclick="quickAlarm(10)">+10초 뒤</button>
+            <button class="pill-btn" onclick="quickAlarm(30)">+30초 뒤</button>
+            <button class="pill-btn" onclick="quickAlarm(60)">+1분 뒤</button>
+          </div>
+          <span id="scheduleStatus" class="schedule-status" style="margin-left:8px;">예약된 알람 없음</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-top">
+      <div class="card">
+        <div class="card-title">
+          <span>시스템 상태 & 원격 제어</span>
+          <span id="timerSetBadge" style="color:#38bdf8;">버튼 대기: 3s</span>
+        </div>
+
+        <div id="stateBox" class="state-display state-0">
+          <div id="stateLabel" class="state-label">STANDBY</div>
+          <div id="stateSub" class="state-sub">시계 알람을 맞추거나 아두이노 버튼을 누르세요</div>
+        </div>
+
+        <div class="control-buttons">
+          <button class="btn-secondary" onclick="sendCmd('S')">⏹ 대기 복귀 (S)</button>
+          <button class="btn-amber" onclick="sendCmd('A')">⏳ 3초 카운트 (A)</button>
+          <button class="btn-danger" onclick="sendCmd('T')">🚨 즉시 알람 (T)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>16구 NeoPixel 게이지 & 미션 진행률</span>
+          <span id="servoStatusText">서보 뚜껑: 잠금 (20°)</span>
+        </div>
+
+        <div class="ring-wrapper">
+          <div id="neopixelRing" class="neopixel-ring">
+            <div class="ring-center-info">
+              <div id="stepCenterText" class="step-num">READY</div>
+              <div id="servoBadge" class="servo-tag">🔒 LOCKED</div>
+            </div>
+          </div>
+
+          <div class="mission-list">
+            <div id="m0" class="mission-item">
+              <span>1단계: 조도 센서 (빛 ≥ 65, 0.5초)</span>
+              <span id="m0Status" class="mission-status">대기</span>
+            </div>
+            <div id="m1" class="mission-item">
+              <span>2단계: 초음파 (&lt; 15cm, 2초 유지)</span>
+              <span id="m1Status" class="mission-status">대기</span>
+            </div>
+            <div id="m2" class="mission-item">
+              <span>3단계: DHT22 입김 (동적 습도)</span>
+              <span id="m2Status" class="mission-status">대기</span>
+            </div>
+            <div id="m3" class="mission-item">
+              <span>4단계: 가변저항 LED 다이얼 게임</span>
+              <span id="m3Status" class="mission-status">대기</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sensor-grid">
+      <div class="sensor-card">
+        <div class="sensor-header"><span>☀️ 조도 센서 (A0)</span><span>기준: ≥ 65</span></div>
+        <div class="sensor-value"><span id="valLight" style="font-size:1.7rem; font-weight:800; color:var(--text); margin:0;">0</span><span>raw</span></div>
+        <div class="bar-bg"><div id="barLight" class="bar-fill" style="background:#f59e0b;"></div></div>
+      </div>
+
+      <div class="sensor-card">
+        <div class="sensor-header"><span>📏 초음파 거리 (D7/D8)</span><span>기준: &lt; 15cm</span></div>
+        <div class="sensor-value"><span id="valDist" style="font-size:1.7rem; font-weight:800; color:var(--text); margin:0;">999.0</span><span>cm</span></div>
+        <div class="bar-bg"><div id="barDist" class="bar-fill" style="background:#3b82f6;"></div></div>
+      </div>
+
+      <div class="sensor-card">
+        <div class="sensor-header"><span>💧 상대 습도 (DHT22)</span><span>동적 +2.0% / +0.8%</span></div>
+        <div class="sensor-value"><span id="valHumi" style="font-size:1.7rem; font-weight:800; color:var(--text); margin:0;">50.0</span><span>%</span></div>
+        <div class="bar-bg"><div id="barHumi" class="bar-fill" style="background:#10b981;"></div></div>
+      </div>
+
+      <div class="sensor-card">
+        <div class="sensor-header"><span>🔘 택트 스위치 (D2)</span><span>INPUT_PULLUP</span></div>
+        <div class="sensor-value"><span id="valBtn" style="font-size:1.7rem; font-weight:800; color:var(--text); margin:0;">RELEASED</span></div>
+        <div class="bar-bg"><div id="barBtn" class="bar-fill" style="background:#a855f7;"></div></div>
+      </div>
+    </div>
+
+    <div class="terminal-box">
+      <div class="terminal-header">
+        <span>📟 시리얼 모니터 실시간 로그 (Serial Monitor)</span>
+        <button class="btn-secondary" style="padding:4px 10px; font-size:0.75rem;" onclick="clearLog()">로그 지우기</button>
+      </div>
+      <div id="serialLog">아두이노를 USB로 연결한 뒤 상단의 [🔌 아두이노 연결] 버튼을 눌러주세요.\n</div>
+    </div>
+  </div>
+
+  <script>
+    let port = null;
+    let writer = null;
+    let keepReading = false;
+    let simTimer = null;
+    let currentStateNum = 0;
+    let currentStepNum = 0;
+    let isUnlocked = false;
+    let scheduledAlarmTimestamp = null;
+
+    const ringEl = document.getElementById("neopixelRing");
+    const ledNodes = [];
+    for (let i = 0; i < 16; i++) {
+      const angle = (i / 16) * 2 * Math.PI - Math.PI / 2;
+      const x = 100 + 80 * Math.cos(angle);
+      const y = 100 + 80 * Math.sin(angle);
+      const dot = document.createElement("div");
+      dot.className = "led-node";
+      dot.style.left = `${x}px`;
+      dot.style.top = `${y}px`;
+      ringEl.appendChild(dot);
+      ledNodes.push(dot);
+    }
+
+    const daysKo = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
+    function updateClock() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      const dayName = daysKo[now.getDay()];
+      document.getElementById("clockDate").textContent = `${yyyy}년 ${mm}월 ${dd}일 ${dayName}`;
+
+      const hh = String(now.getHours()).padStart(2, "0");
+      const min = String(now.getMinutes()).padStart(2, "0");
+      const ss = String(now.getSeconds()).padStart(2, "0");
+      document.getElementById("clockTime").textContent = `${hh}:${min}:${ss}`;
+
+      if (scheduledAlarmTimestamp !== null) {
+        const diffMs = scheduledAlarmTimestamp - now.getTime();
+        if (diffMs <= 0) {
+          scheduledAlarmTimestamp = null;
+          document.getElementById("btnCancelAlarm").style.display = "none";
+          const st = document.getElementById("scheduleStatus");
+          st.className = "schedule-status";
+          st.textContent = "🚨 예약 시각 도달! 알람 발동됨";
+          appendLog("⏰ 설정한 시각이 되어 아두이노 알람('T')을 실행합니다!", "log-event");
+          sendCmd("T");
+        } else {
+          const remainSec = Math.ceil(diffMs / 1000);
+          const rH = Math.floor(remainSec / 3600);
+          const rM = Math.floor((remainSec % 3600) / 60);
+          const rS = remainSec % 60;
+          const remainText = rH > 0 ? `${rH}시간 ${rM}분 ${rS}초` : rM > 0 ? `${rM}분 ${rS}초` : `${rS}초`;
+          const st = document.getElementById("scheduleStatus");
+          st.className = "schedule-status active";
+          st.textContent = `🔔 알람 예약됨 (${remainText} 후 울림)`;
+        }
+      }
+    }
+
+    (function initTimeInput() {
+      const d = new Date(Date.now() + 60000);
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      document.getElementById("alarmTimeInput").value = `${hh}:${mm}:00`;
+    })();
+
+    setInterval(updateClock, 200);
+    updateClock();
+
+    function setClockAlarm() {
+      if (!writer && !simTimer) {
+        alert("먼저 상단의 [🔌 아두이노 연결] (또는 데모 시뮬레이션)을 활성화하세요.");
+        return;
+      }
+      const val = document.getElementById("alarmTimeInput").value;
+      if (!val) {
+        alert("알람 시각을 선택해 주세요.");
+        return;
+      }
+      const parts = val.split(":").map(Number);
+      const now = new Date();
+      const target = new Date();
+      target.setHours(parts[0] || 0, parts[1] || 0, parts[2] || 0, 0);
+
+      if (target.getTime() <= now.getTime()) {
+        target.setDate(target.getDate() + 1);
+      }
+
+      scheduledAlarmTimestamp = target.getTime();
+      document.getElementById("btnCancelAlarm").style.display = "inline-block";
+      const tStr = `${String(target.getHours()).padStart(2, "0")}:${String(target.getMinutes()).padStart(2, "0")}:${String(target.getSeconds()).padStart(2, "0")}`;
+      appendLog(`⏰ 알람 예약 완료 -> ${tStr}에 알람이 울립니다.`, "log-clear");
+    }
+
+    function quickAlarm(secondsFromNow) {
+      if (!writer && !simTimer) {
+        alert("먼저 상단의 [🔌 아두이노 연결] (또는 데모 시뮬레이션)을 활성화하세요.");
+        return;
+      }
+      const target = new Date(Date.now() + secondsFromNow * 1000);
+      const hh = String(target.getHours()).padStart(2, "0");
+      const mm = String(target.getMinutes()).padStart(2, "0");
+      const ss = String(target.getSeconds()).padStart(2, "0");
+      document.getElementById("alarmTimeInput").value = `${hh}:${mm}:${ss}`;
+      scheduledAlarmTimestamp = target.getTime();
+      document.getElementById("btnCancelAlarm").style.display = "inline-block";
+      appendLog(`⚡ 빠른 예약: ${secondsFromNow}초 뒤 (${hh}:${mm}:${ss}) 알람 설정됨`, "log-clear");
+    }
+
+    function cancelClockAlarm() {
+      scheduledAlarmTimestamp = null;
+      document.getElementById("btnCancelAlarm").style.display = "none";
+      const st = document.getElementById("scheduleStatus");
+      st.className = "schedule-status";
+      st.textContent = "예약된 알람 없음";
+      appendLog("알람 예약이 취소되었습니다.");
+    }
+
+    function appendLog(text, type = "") {
+      const logEl = document.getElementById("serialLog");
+      const line = document.createElement("div");
+      if (type) line.className = type;
+      line.textContent = `[${new Date().toTimeString().split(" ")[0]}] ${text}`;
+      logEl.appendChild(line);
+      if (logEl.children.length > 120) logEl.removeChild(logEl.firstChild);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function clearLog() {
+      document.getElementById("serialLog").innerHTML = "";
+    }
+
+    async function connectSerial() {
+      if (!("serial" in navigator)) {
+        alert("Chrome 또는 Edge 브라우저에서 열어주세요.");
+        return;
+      }
+      if (simTimer) toggleSimulation();
+      try {
+        port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 9600 });
+        writer = port.writable.getWriter();
+        keepReading = true;
+        document.getElementById("connBadge").classList.add("connected");
+        document.getElementById("connText").textContent = "USB 연결됨 (9600)";
+        document.getElementById("btnConnect").textContent = "✅ 연결 완료";
+        appendLog("시리얼 포트 연결 성공 (9600 baud)", "log-clear");
+        readSerialLoop();
+      } catch (err) {
+        appendLog(`연결 실패: ${err.message}`);
+      }
+    }
+
+    async function readSerialLoop() {
+      const textDecoder = new TextDecoderStream();
+      port.readable.pipeTo(textDecoder.writable);
+      const reader = textDecoder.readable.getReader();
+      let buffer = "";
+      try {
+        while (keepReading) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += value;
+          const lines = buffer.split("\n");
+          buffer = lines.pop();
+          for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (line) handleSerialLine(line);
+          }
+        }
+      } catch (err) {
+        appendLog(`수신 오류: ${err.message}`);
+      } finally {
+        reader.releaseLock();
+      }
+    }
+
+    async function sendCmd(cmd) {
+      if (simTimer) {
+        simulateCommand(cmd);
+        return;
+      }
+      if (!writer) {
+        alert("먼저 [🔌 아두이노 연결] 버튼으로 시리얼 포트를 연결하세요.");
+        return;
+      }
+      await writer.write(new TextEncoder().encode(cmd));
+      appendLog(`>>> 원격 명령 전송: '${cmd}'`, "log-event");
+    }
+
+    function handleSerialLine(line) {
+      if (line.startsWith("STATE:")) {
+        const sM = line.match(/STATE:(\d+)/);
+        const stM = line.match(/STEP:(\d+)/);
+        const setM = line.match(/SET:(\d+)s/);
+        const lM = line.match(/L:(\d+)/);
+        const dM = line.match(/D:([\d.]+)/);
+        const hM = line.match(/H:([\d.]+)/);
+        const bM = line.match(/BTN:(\d)/);
+
+        if (sM) currentStateNum = parseInt(sM[1], 10);
+        if (stM) currentStepNum = parseInt(stM[1], 10);
+        if (setM) document.getElementById("timerSetBadge").textContent = `버튼 대기: ${setM[1]}s`;
+
+        if (lM) {
+          const l = parseInt(lM[1], 10);
+          document.getElementById("valLight").textContent = l;
+          document.getElementById("barLight").style.width = `${Math.min(100, (l / 300) * 100)}%`;
+        }
+        if (dM) {
+          const d = parseFloat(dM[1]);
+          document.getElementById("valDist").textContent = d >= 900 ? "OUT" : d.toFixed(1);
+          document.getElementById("barDist").style.width = `${d >= 100 ? 0 : Math.max(0, 100 - d)}%`;
+        }
+        if (hM) {
+          const h = parseFloat(hM[1]);
+          document.getElementById("valHumi").textContent = h.toFixed(1);
+          document.getElementById("barHumi").style.width = `${Math.min(100, h)}%`;
+        }
+        if (bM) {
+          const p = bM[1] === "1";
+          document.getElementById("valBtn").textContent = p ? "PRESSED" : "RELEASED";
+          document.getElementById("barBtn").style.width = p ? "100%" : "0%";
+        }
+        updateDashboardUI();
+      } else {
+        let cls = "log-event";
+        if (line.includes("CLEAR") || line.includes("OFF")) {
+          cls = "log-clear";
+          if (line.includes("GAME CLEAR")) isUnlocked = true;
+        }
+        if (line.includes("STANDBY") || line.includes("ARMED")) isUnlocked = false;
+        appendLog(line, cls);
+      }
+    }
+
+    function updateDashboardUI() {
+      const stateBox = document.getElementById("stateBox");
+      const stateLabel = document.getElementById("stateLabel");
+      const stateSub = document.getElementById("stateSub");
+      stateBox.className = `state-display state-${currentStateNum}`;
+
+      if (currentStateNum === 0) {
+        stateLabel.textContent = "STANDBY";
+        stateLabel.style.color = "#f1f5f9";
+        stateSub.textContent = "시계 알람을 맞추거나 아두이노 버튼을 누르세요";
+      } else if (currentStateNum === 1) {
+        stateLabel.textContent = "ARMED (3s)";
+        stateLabel.style.color = "#f59e0b";
+        stateSub.textContent = "카운트다운 진행 중... 곧 알람이 울립니다!";
+      } else {
+        stateLabel.textContent = "🚨 ALARM ACTIVE";
+        stateLabel.style.color = "#ef4444";
+        const hints = [
+          "1단계: 조도 센서에 빛을 0.5초간 비추세요 (≥ 65)",
+          "2단계: 초음파 센서 15cm 이내에 손을 2초간 대세요",
+          "3단계: DHT22 온습도 센서에 입김을 불어주세요",
+          "4단계: 가변저항을 돌려 초록불이 켜질 때까지 맞추세요!"
+        ];
+        stateSub.textContent = hints[currentStepNum] || "미션 수행 중";
+      }
+
+      const servoText = document.getElementById("servoStatusText");
+      const servoBadge = document.getElementById("servoBadge");
+      if (isUnlocked) {
+        servoText.textContent = "서보 뚜껑: 열림 (170°)";
+        servoBadge.textContent = "🔓 UNLOCKED";
+        servoBadge.style.color = "#10b981";
+      } else {
+        servoText.textContent = "서보 뚜껑: 잠금 (20°)";
+        servoBadge.textContent = "🔒 LOCKED";
+        servoBadge.style.color = "#94a3b8";
+      }
+
+      document.getElementById("stepCenterText").textContent =
+        currentStateNum === 2 ? `STEP ${currentStepNum + 1} / 4` : "READY";
+
+      ledNodes.forEach((node, idx) => {
+        node.className = "led-node";
+        if (currentStateNum === 1) node.classList.add("led-blue");
+        else if (currentStateNum === 2) {
+          if (currentStepNum >= 1 && idx < 5) node.classList.add("led-red");
+          if (currentStepNum >= 2 && idx >= 5 && idx < 10) node.classList.add("led-blue");
+          if (currentStepNum >= 3 && idx >= 10) node.classList.add("led-green");
+        } else if (isUnlocked) node.classList.add("led-green");
+      });
+
+      for (let i = 0; i < 4; i++) {
+        const item = document.getElementById(`m${i}`);
+        const badge = document.getElementById(`m${i}Status`);
+        item.className = "mission-item";
+        if (currentStateNum === 2) {
+          if (i < currentStepNum) { item.classList.add("done"); badge.textContent = "완료 ✓"; }
+          else if (i === currentStepNum) { item.classList.add("active"); badge.textContent = "진행 중"; }
+          else badge.textContent = "대기";
+        } else {
+          badge.textContent = isUnlocked ? "완료 ✓" : "대기";
+          if (isUnlocked) item.classList.add("done");
+        }
+      }
+    }
+
+    let simStep = 0;
+    function toggleSimulation() {
+      const btn = document.getElementById("btnSim");
+      if (simTimer) {
+        clearInterval(simTimer);
+        simTimer = null;
+        btn.textContent = "데모 시뮬레이션";
+        document.getElementById("connBadge").classList.remove("connected");
+        document.getElementById("connText").textContent = "연결 안 됨";
+        return;
+      }
+      btn.textContent = "시뮬레이션 중지";
+      document.getElementById("connBadge").classList.add("connected");
+      document.getElementById("connText").textContent = "데모 시뮬레이션 중";
+      simTimer = setInterval(() => {
+        const l = currentStateNum === 2 ? Math.floor(20 + Math.random() * 120) : Math.floor(15 + Math.random() * 20);
+        const d = currentStateNum === 2 ? (8 + Math.random() * 20).toFixed(1) : (45 + Math.random() * 10).toFixed(1);
+        const h = currentStateNum === 2 ? (55 + simStep * 8 + Math.random() * 2).toFixed(1) : "51.2";
+        handleSerialLine(`STATE:${currentStateNum} | STEP:${simStep}/3 | SET:3s | L:${l} | D:${d} | H:${h}% | BTN:0`);
+      }, 500);
+    }
+
+    function simulateCommand(cmd) {
+      if (cmd === "S") { currentStateNum = 0; simStep = 0; isUnlocked = false; appendLog("[STATE] -> STANDBY", "log-event"); }
+      else if (cmd === "A") {
+        currentStateNum = 1; simStep = 0; appendLog("[STATE] -> ARMED (3s)", "log-event");
+        setTimeout(() => { if (currentStateNum === 1) simulateCommand("T"); }, 3000);
+      }
+      else if (cmd === "T") { currentStateNum = 2; simStep = 0; appendLog("[STATE] -> ALARM! Step 1: Light >= 65", "log-event"); }
+      updateDashboardUI();
+    }
+  </script>
+</body>
+</html>
